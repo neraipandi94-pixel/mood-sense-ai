@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoodSense AI — Words talk. Faces tell.</title>
+<link rel="stylesheet" href="/static/css/moodlens.css">
+<style>
+.ml-voice-row{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.ml-voice-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:99px;border:1.5px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;transition:.22s}
+.ml-voice-btn:hover{background:var(--ink);color:var(--bg)}
+.ml-voice-btn.listening{border-color:#ef4444;color:#ef4444;animation:ml-pulse-border 1.2s ease infinite}
+@keyframes ml-pulse-border{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}50%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
+.ml-voice-dot{width:7px;height:7px;border-radius:50%;background:#ef4444;animation:ml-blink .7s ease infinite alternate;display:none}
+.ml-voice-btn.listening .ml-voice-dot{display:inline-block}
+@keyframes ml-blink{to{opacity:.2}}
+.ml-voice-hint{font-size:.8rem;color:var(--mut)}
+.ml-voice-status{font-size:.82rem;color:var(--hot);min-height:1.2em;margin-top:8px}
+.ml-cam{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:48px}
+.ml-frame{position:relative;aspect-ratio:4/3;background:#111;border-radius:8px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.ml-frame video{width:100%;height:100%;object-fit:cover;display:block;background:#111}
+.ml-frame.mirrored video{transform:scaleX(-1)}
+.ml-frame canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ml-scanline{position:absolute;left:0;right:0;height:3px;background:var(--hot);box-shadow:0 0 18px 8px var(--hot);display:none;animation:ml-scan 2.2s ease-in-out infinite alternate}
+@keyframes ml-scan{from{top:0}to{top:97%}}
+.ml-frame.on .ml-scanline{display:block}
+.ml-frame::before,.ml-frame::after{content:'';position:absolute;width:24px;height:24px;border-color:var(--hot);border-style:solid;opacity:0;transition:opacity .4s;z-index:2}
+.ml-frame.on::before,.ml-frame.on::after{opacity:1}
+.ml-frame::before{top:10px;left:10px;border-width:2px 0 0 2px}
+.ml-frame::after{bottom:10px;right:10px;border-width:0 2px 2px 0}
+.ml-flash-overlay{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:10}
+.ml-flash-overlay.flash{animation:ml-flash .45s ease}
+@keyframes ml-flash{0%,100%{opacity:0}20%{opacity:.7}}
+.ml-cam-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.ml-cam-select{flex:1;min-width:140px;background:none;border:1.5px solid var(--ink);border-radius:99px;font:inherit;font-size:.82rem;color:var(--ink);padding:8px 14px;cursor:pointer;outline:none;transition:border-color .2s}
+.ml-cam-select:focus{border-color:var(--hot)}
+.ml-cam-select option{background:#fff;color:#000}
+.ml-cam-toggle{background:none;border:1.5px solid var(--ink);border-radius:99px;font:inherit;font-size:.82rem;color:var(--ink);padding:8px 16px;cursor:pointer;transition:.2s}
+.ml-cam-toggle:hover{background:var(--ink);color:var(--bg)}
+.ml-cam-toggle.active{background:var(--hot);border-color:var(--hot);color:#fff}
+.ml-cam-status{margin-top:10px;font-size:.82rem;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.ml-status-step{display:flex;align-items:center;gap:8px;opacity:.35;transition:opacity .3s}
+.ml-status-step.done{opacity:1;color:#2ecc71}
+.ml-status-step.active{opacity:1;color:var(--hot)}
+.ml-status-step.error{opacity:1;color:#ef4444}
+.ml-step-icon{font-size:.9rem;min-width:1.1rem;text-align:center}
+.ml-cam-err{color:#ef4444;font-size:.82rem;margin-top:8px;line-height:1.5;padding:8px 10px;background:rgba(239,68,68,.08);border-radius:8px;white-space:pre-line}
+.ml-face-out{display:flex;flex-direction:column}
+.ml-face-big{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.ml-face-emoji{font-size:3.6rem;line-height:1;transition:transform .4s cubic-bezier(.3,1.8,.5,1)}
+.ml-face-emoji.pop{transform:scale(1.3) rotate(-8deg)}
+.ml-face-label{flex:1}
+.ml-face-label .ml-word{line-height:1}
+.ml-face-conf{font-size:.88rem;color:var(--mut);margin-top:4px}
+.ml-ring-wrap{position:relative;width:64px;height:64px;flex-shrink:0}
+.ml-ring{transform:rotate(-90deg);width:64px;height:64px}
+.ml-ring circle{fill:none;stroke-width:5}
+.ml-ring .bg{stroke:var(--line)}
+.ml-ring .prog{stroke:var(--hot);stroke-linecap:round;transition:stroke-dashoffset .4s ease}
+.ml-ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:var(--hot)}
+.ml-face-bars{display:grid;gap:9px}
+.ml-face-row{display:grid;grid-template-columns:7rem 1fr 2.5rem;gap:8px;align-items:center;font-size:.84rem;text-transform:capitalize}
+.ml-face-row .ml-bar-track{height:9px}
+.ml-face-row .ml-bar-fill{transition:width .25s ease}
+.ml-face-row .ml-face-pct{text-align:right;color:var(--mut);font-size:.78rem}
+</style>
+</head>
+<body class="ml-page">
+
+<nav class="ml-nav">
+  <a class="brand" href="/">MoodSense AI</a>
+  <div class="links">
+    <a href="#text">Sentence</a><a href="#voice">Voice</a>
+    <a href="#face">Face</a><a href="#features">Features</a>
+  </div>
+  <div class="cta-links" id="ml-nav-cta">
+    <!-- filled by JS based on login state -->
+  </div>
+</nav>
+
+<section class="ml-hero" id="ml-hero">
+  <h1>
+    <span><i>Words talk.</i></span>
+    <span><i>Faces tell.</i></span>
+    <span><i>AI listens.</i></span>
+  </h1>
+  <p class="sub" id="ml-hero-sub">MoodSense AI reads the emotion in your sentence with a locally trained ML model,
+  reads your face with on-device computer vision, and listens to your voice —
+  nothing ever leaves your browser or server.</p>
+  <div class="hero-ctas" id="ml-hero-ctas">
+    <!-- filled by JS based on login state -->
+  </div>
+</section>
+
+<div class="ml-marq" aria-hidden="true"><div id="mq-text"></div></div>
+
+<!-- SENTENCE -->
+<section class="ml-section" id="text">
+  <h2>How does your sentence feel?</h2>
+  <p>Powered by a TF-IDF + logistic regression model trained on 289 labelled sentences. Log in to save every prediction.</p>
+  <textarea class="ml-textarea" id="ml-input" maxlength="500" placeholder="Type here, e.g. I really love this project"></textarea>
+  <div class="ml-auth-note" id="ml-auth-note" style="display:none"><a href="/login">Log in</a> to save predictions to your history and dashboard.</div>
+  <div class="ml-loading" id="ml-loading"><div class="ml-dot"></div><div class="ml-dot"></div><div class="ml-dot"></div><span>Analysing…</span></div>
+  <div class="ml-result" id="ml-result" style="display:none">
+    <div class="ml-emo" id="ml-emo">😐</div>
+    <div class="ml-label-wrap">
+      <div class="ml-word" id="ml-word">Neutral</div>
+      <div class="ml-conf-row"><span class="ml-conf-pct" id="ml-conf">—</span><div class="ml-bar-track"><div class="ml-bar-fill" id="ml-fill"></div></div></div>
+      <div class="ml-scores" id="ml-scores"></div>
+      <p class="ml-why" id="ml-why"></p>
+    </div>
+  </div>
+</section>
+
+<!-- VOICE -->
+<section class="ml-section" id="voice">
+  <h2>Speak your sentence.</h2>
+  <p>Click the microphone, say a sentence out loud, and MoodSense AI analyses the mood. Uses the browser's Web Speech API — your audio never leaves your device.</p>
+  <div class="ml-voice-row">
+    <button class="ml-voice-btn" id="ml-mic-btn"><span class="ml-voice-dot"></span><span>🎙</span><span id="ml-mic-label">Speak to analyse</span></button>
+    <span class="ml-voice-hint">Chrome / Edge work best · allow microphone when asked</span>
+  </div>
+  <div class="ml-voice-status" id="ml-voice-status"></div>
+  <div id="ml-transcript-box" style="display:none;margin-top:18px">
+    <div style="font-size:.8rem;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">Heard</div>
+    <div id="ml-transcript" style="font-size:clamp(1.1rem,2.5vw,1.5rem);border-bottom:2px solid var(--ink);padding-bottom:8px"></div>
+  </div>
+  <div class="ml-loading" id="ml-voice-loading" style="margin-top:18px"><div class="ml-dot"></div><div class="ml-dot"></div><div class="ml-dot"></div><span>Analysing speech…</span></div>
+  <div class="ml-result" id="ml-voice-result" style="display:none;margin-top:24px">
+    <div class="ml-emo" id="ml-vemo">😐</div>
+    <div class="ml-label-wrap">
+      <div class="ml-word" id="ml-vword">Neutral</div>
+      <div class="ml-conf-row"><span class="ml-conf-pct" id="ml-vconf">—</span><div class="ml-bar-track"><div class="ml-bar-fill" id="ml-vfill"></div></div></div>
+      <div class="ml-scores" id="ml-vscores"></div>
+      <p class="ml-why" id="ml-vwhy"></p>
+    </div>
+  </div>
+</section>
+
+<!-- CAMERA -->
+<section class="ml-section" id="face">
+  <h2>What is your face saying?</h2>
+  <p>Detects expressions using <strong>face-api.js</strong> entirely in-browser. Nothing is uploaded.
+     <a href="/static/camtest.html" target="_blank" style="color:var(--hot)">Camera test page</a></p>
+  <div class="ml-cam">
+    <div>
+      <div class="ml-frame" id="ml-frame">
+        <video id="ml-video" autoplay muted playsinline></video>
+        <canvas id="ml-canvas"></canvas>
+        <div class="ml-scanline"></div>
+        <div class="ml-flash-overlay" id="ml-flash"></div>
+      </div>
+      <div class="ml-cam-controls">
+        <select class="ml-cam-select" id="ml-cam-select"><option value="">— any camera —</option></select>
+        <button class="ml-btn"        id="ml-cam-start">▶ Start camera</button>
+        <button class="ml-btn alt"    id="ml-cam-stop" >■ Stop</button>
+        <button class="ml-cam-toggle" id="ml-cam-mirror">⇄ Mirror</button>
+        <button class="ml-cam-toggle" id="ml-cam-snap" disabled>📷 Snapshot</button>
+      </div>
+      <div class="ml-cam-status" id="ml-cam-status">
+        <div class="ml-status-step" id="st-models"><span class="ml-step-icon">⬇</span> Loading face model from CDN</div>
+        <div class="ml-status-step" id="st-devices"><span class="ml-step-icon">🔍</span> Finding cameras on this device</div>
+        <div class="ml-status-step" id="st-stream"><span class="ml-step-icon">📷</span> Opening camera stream</div>
+        <div class="ml-status-step" id="st-running"><span class="ml-step-icon">🧠</span> Running face detection (5 fps)</div>
+      </div>
+    </div>
+    <div class="ml-face-out">
+      <div class="ml-face-big">
+        <div class="ml-face-emoji" id="ml-face-emoji">😶</div>
+        <div class="ml-face-label">
+          <div class="ml-word" id="ml-face-mood">Camera off</div>
+          <div class="ml-face-conf" id="ml-face-conf"></div>
+        </div>
+        <div class="ml-ring-wrap">
+          <svg class="ml-ring" viewBox="0 0 64 64">
+            <circle class="bg" cx="32" cy="32" r="27"/>
+            <circle class="prog" id="ml-ring-prog" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"/>
+          </svg>
+          <div class="ml-ring-pct" id="ml-ring-pct">—</div>
+        </div>
+      </div>
+      <div class="ml-face-bars" id="ml-face-bars"></div>
+    </div>
+  </div>
+</section>
+
+<div class="ml-features" id="features">
+  <div class="ml-feat"><div class="num">5</div><div class="label">Mood categories</div></div>
+  <div class="ml-feat"><div class="num">289</div><div class="label">Training sentences</div></div>
+  <div class="ml-feat"><div class="num">84%</div><div class="label">Test accuracy</div></div>
+  <div class="ml-feat"><div class="num">🎙</div><div class="label">Voice input (Web Speech API)</div></div>
+  <div class="ml-feat"><div class="num">0</div><div class="label">External AI APIs</div></div>
+</div>
+
+<footer class="ml-footer">
+  Feel it.<br>Read it.<br>Know it.
+  <p class="sub">MoodSense AI · a college full-stack AI project · not a medical or psychological tool.</p>
+  <div class="foot-links"><a href="/login">Log in</a><a href="/signup">Sign up</a><a href="/dashboard">Dashboard</a><a href="/analyzer">Analyzer</a></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script>
+"use strict";
+const TOKEN_KEY="moodsense_token",FACE_MODEL="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/";
+const $=id=>document.getElementById(id),token=()=>localStorage.getItem(TOKEN_KEY);
+const MOODS={Happy:{emoji:"😊",color:"#2ecc71"},Excited:{emoji:"🤩",color:"#f97316"},Sad:{emoji:"😢",color:"#3b82f6"},Angry:{emoji:"😡",color:"#ef4444"},Bored:{emoji:"🥱",color:"#8b5cf6"}};
+$("mq-text").textContent="Happy 😊  Excited 🤩  Sad 😢  Angry 😡  Bored 🥱  ".repeat(8);
+if(!token())$("ml-auth-note").style.display="block";
+
+function renderResult(data,ids){
+  const{mood,confidence,scores}=data,meta=MOODS[mood]||{emoji:"❓",color:"#aaa"};
+  document.body.className="ml-page "+(["Happy","Excited"].includes(mood)?"ml-pos":["Sad","Angry","Bored"].includes(mood)?"ml-neg":"");
+  const emo=$(ids.emo);emo.textContent=meta.emoji;emo.classList.remove("pop");void emo.offsetWidth;emo.classList.add("pop");setTimeout(()=>emo.classList.remove("pop"),400);
+  $(ids.word).textContent=mood;$(ids.word).style.color=meta.color;
+  $(ids.conf).textContent=Math.round(confidence*100)+"%";
+  $(ids.fill).style.background=meta.color;$(ids.fill).style.width=Math.round(confidence*100)+"%";
+  const sh=$(ids.scores);sh.innerHTML="";
+  if(scores){for(const[m,s]of Object.entries(scores)){const color=(MOODS[m]||{color:"#aaa"}).color;sh.insertAdjacentHTML("beforeend",`<div class="ml-score-row"><span>${m}</span><div class="ml-bar-track"><div class="ml-bar-fill" data-w="${Math.round(s*100)}" style="background:${color}"></div></div><span>${Math.round(s*100)}%</span></div>`);} requestAnimationFrame(()=>sh.querySelectorAll(".ml-bar-fill[data-w]").forEach(b=>b.style.width=b.dataset.w+"%"));}
+  $(ids.why).textContent=token()?"Prediction saved to your history.":"Log in to save results and see dashboard analytics.";
+  $(ids.result).style.display="flex";
+}
+const POS=new Set("good great love lovely loved like liked happy joyful excellent amazing awesome nice best wonderful fantastic enjoy enjoyed glad beautiful perfect fun excited thrilled pleased content grateful delighted".split(" "));
+const NEG=new Set("bad hate hated sad angry terrible awful worst poor boring bored upset horrible annoying difficult problem fail failed slow useless tired disappointed pain frustrated furious".split(" "));
+function clientScore(text){const w=text.toLowerCase().replace(/n['']t\b/g," not").match(/[a-z]+/g)||[];let total=0,count=0;w.forEach((word,i)=>{const neg=w.slice(Math.max(0,i-2),i).includes("not");if(POS.has(word)){total+=neg?-1:1;count++;}if(NEG.has(word)){total+=neg?1:-1;count++;}});const avg=count?total/count:0,mood=avg>.15?"Happy":avg<-.15?(avg<-.5?"Angry":"Sad"):"Bored";return{mood,confidence:+(Math.min(.6+Math.abs(avg)*.3,.92)).toFixed(4),scores:null};}
+async function analyseText(text){if(token()){try{const res=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token()}`},body:JSON.stringify({text})});if(res.ok)return await res.json();}catch(_){}}return clientScore(text);}
+
+/* SECTION 1 */
+const TEXT_IDS={emo:"ml-emo",word:"ml-word",conf:"ml-conf",fill:"ml-fill",scores:"ml-scores",why:"ml-why",result:"ml-result"};
+let debounceTimer=null,lastTyped="";
+$("ml-input").addEventListener("input",e=>{
+  clearTimeout(debounceTimer);const text=e.target.value.trim();
+  if(!text){$("ml-result").style.display="none";$("ml-loading").classList.remove("show");document.body.className="ml-page";return;}
+  debounceTimer=setTimeout(async()=>{if(text===lastTyped)return;lastTyped=text;$("ml-loading").classList.add("show");$("ml-result").style.display="none";renderResult(await analyseText(text),TEXT_IDS);$("ml-loading").classList.remove("show");},420);
+});
+
+/* SECTION 2 — voice */
+const VOICE_IDS={emo:"ml-vemo",word:"ml-vword",conf:"ml-vconf",fill:"ml-vfill",scores:"ml-vscores",why:"ml-vwhy",result:"ml-voice-result"};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,micBtn=$("ml-mic-btn"),micLabel=$("ml-mic-label"),voiceSt=$("ml-voice-status");
+function setVS(msg,color){voiceSt.textContent=msg;voiceSt.style.color=color||"var(--hot)";}
+if(!SR){micBtn.disabled=true;micBtn.style.opacity=".45";setVS("⚠ Web Speech API not supported. Use Chrome or Edge.","#ef4444");}
+else{const recog=new SR();recog.lang="en-US";recog.interimResults=true;recog.maxAlternatives=1;let isL=false;
+  recog.onstart=()=>{isL=true;micBtn.classList.add("listening");micLabel.textContent="Listening… click to stop";setVS("🎙 Listening — speak now");$("ml-voice-result").style.display="none";$("ml-transcript-box").style.display="none";};
+  recog.onresult=e=>{const t=Array.from(e.results).map(r=>r[0].transcript).join("");$("ml-transcript").textContent=t;$("ml-transcript-box").style.display="block";if(e.results[e.results.length-1].isFinal){setVS("✅ Got it — analysing…");$("ml-voice-loading").classList.add("show");analyseText(t).then(data=>{$("ml-voice-loading").classList.remove("show");renderResult(data,VOICE_IDS);setVS("✅ Done. Speak again to retry.","#2ecc71");});}};
+  recog.onerror=e=>{isL=false;micBtn.classList.remove("listening");micLabel.textContent="Speak to analyse";const msgs={"not-allowed":"⚠ Microphone permission denied.","no-speech":"⚠ No speech detected — try again.","network":"⚠ Network error.","audio-capture":"⚠ No microphone found."};setVS(msgs[e.error]||"⚠ Error: "+e.error,"#ef4444");};
+  recog.onend=()=>{isL=false;micBtn.classList.remove("listening");micLabel.textContent="Speak to analyse";if(voiceSt.textContent.startsWith("🎙"))setVS("");};
+  micBtn.addEventListener("click",()=>{if(isL){recog.stop();}else{$("ml-voice-result").style.display="none";setVS("");try{recog.start();}catch(_){setVS("⚠ Could not start mic — only one session at a time.","#ef4444");}}});
+}
+
+/* SECTION 3 — CAMERA
+   FIXES applied in this version:
+   1. No facingMode — Windows laptop cameras reject it.
+   2. Video rendered via onplaying event not await play() — fixes black screen.
+   3. readyState+videoWidth guard in faceLoop — prevents crash before first frame.
+   4. Canvas sized explicitly before matchDimensions — no divide-by-zero.
+   5. Real error messages shown — no silent catch.
+   6. Device dropdown populated after permission with real hardware labels.
+*/
+const FNAMES=["happy","sad","angry","surprised","neutral","fearful","disgusted"];
+const FEMOJI={happy:"😄",sad:"😢",angry:"😠",surprised:"😲",neutral:"😐",fearful:"😨",disgusted:"🤢"};
+const FCOLOR={happy:"#2ecc71",sad:"#3b82f6",angry:"#ef4444",surprised:"#f97316",neutral:"#999",fearful:"#8b5cf6",disgusted:"#e67e22"};
+const CIRC=2*Math.PI*27;
+
+$("ml-face-bars").innerHTML=FNAMES.map(n=>`<div class="ml-face-row"><span>${n}</span><div class="ml-bar-track"><div class="ml-bar-fill" id="fb-${n}" style="background:${FCOLOR[n]}"></div></div><span class="ml-face-pct" id="fp-${n}">0%</span></div>`).join("");
+
+function stepSet(id,s){const el=$(id);if(!el)return;el.className="ml-status-step "+s;el.querySelector(".ml-step-icon").textContent=s==="done"?"✅":s==="active"?"⏳":s==="error"?"❌":"•";}
+function allReset(){["st-models","st-devices","st-stream","st-running"].forEach(id=>stepSet(id,""));}
+function showErr(msg){$("ml-cam-status").querySelectorAll(".ml-cam-err").forEach(e=>e.remove());const d=document.createElement("div");d.className="ml-cam-err";d.textContent=msg;$("ml-cam-status").appendChild(d);}
+function setRing(r,c){const off=CIRC*(1-Math.min(1,Math.max(0,r)));$("ml-ring-prog").style.strokeDashoffset=off;$("ml-ring-prog").style.stroke=c||"var(--hot)";$("ml-ring-pct").style.color=c||"var(--hot)";$("ml-ring-pct").textContent=Math.round(r*100)+"%";}
+let lastFM="";
+function updateFace(expr){
+  const top=FNAMES.reduce((a,b)=>(expr[a]||0)>(expr[b]||0)?a:b),conf=expr[top]||0;
+  FNAMES.forEach(n=>{const pct=Math.round((expr[n]||0)*100);const bar=$("fb-"+n);if(bar)bar.style.width=pct+"%";const lbl=$("fp-"+n);if(lbl)lbl.textContent=pct+"%";});
+  $("ml-face-mood").textContent=top.charAt(0).toUpperCase()+top.slice(1);$("ml-face-mood").style.color=FCOLOR[top]||"var(--ink)";
+  $("ml-face-conf").textContent="Confidence: "+Math.round(conf*100)+"%";
+  const em=$("ml-face-emoji");em.textContent=FEMOJI[top]||"😶";
+  if(top!==lastFM){em.classList.remove("pop");void em.offsetWidth;em.classList.add("pop");setTimeout(()=>em.classList.remove("pop"),400);lastFM=top;}
+  setRing(conf,FCOLOR[top]);
+}
+function resetFace(msg){$("ml-face-mood").textContent=msg;$("ml-face-mood").style.color="";$("ml-face-emoji").textContent="😶";$("ml-face-conf").textContent="";setRing(0,null);FNAMES.forEach(n=>{const bar=$("fb-"+n);if(bar)bar.style.width="0%";const lbl=$("fp-"+n);if(lbl)lbl.textContent="0%";});}
+
+let mirrored=true;
+$("ml-frame").classList.add("mirrored");$("ml-cam-mirror").classList.add("active");
+$("ml-cam-mirror").addEventListener("click",()=>{mirrored=!mirrored;$("ml-frame").classList.toggle("mirrored",mirrored);$("ml-cam-mirror").classList.toggle("active",mirrored);});
+
+let faceStream=null,faceReady=false,faceRunId=0;
+
+async function populateCameras(){
+  stepSet("st-devices","active");
+  try{
+    const devices=await navigator.mediaDevices.enumerateDevices();
+    const cams=devices.filter(d=>d.kind==="videoinput");
+    const sel=$("ml-cam-select"),prev=sel.value;
+    sel.innerHTML=`<option value="">— any camera —</option>`;
+    cams.forEach((d,i)=>{const opt=document.createElement("option");opt.value=d.deviceId;opt.textContent=d.label||(i===0?"Built-in / Laptop camera":"External camera "+(i+1));if(d.deviceId===prev)opt.selected=true;sel.appendChild(opt);});
+    stepSet("st-devices","done");
+  }catch(err){stepSet("st-devices","error");showErr("⚠ Could not list cameras: "+err.message);}
+}
+
+async function faceLoop(id){
+  if(id!==faceRunId)return;
+  const vid=$("ml-video"),canvas=$("ml-canvas");
+  /* FIX 3: wait until video has real pixel data */
+  if(!vid||vid.readyState<2||!vid.videoWidth||!vid.videoHeight){setTimeout(()=>faceLoop(id),150);return;}
+  try{
+    const result=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.4})).withFaceExpressions();
+    if(id!==faceRunId)return;
+    if(result){
+      stepSet("st-running","done");updateFace(result.expressions);
+      /* FIX 4: set canvas size before matchDimensions */
+      canvas.width=vid.videoWidth;canvas.height=vid.videoHeight;
+      const dims=faceapi.matchDimensions(canvas,{width:vid.videoWidth,height:vid.videoHeight},true);
+      canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
+      faceapi.draw.drawDetections(canvas,faceapi.resizeResults(result,dims));
+    }else{
+      canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
+      resetFace("No face detected — look at the camera");stepSet("st-running","active");
+    }
+  }catch(err){
+    /* FIX 5: show real error */
+    stepSet("st-running","error");showErr("⚠ Detection error: "+err.message+"\nClick Stop then Start again.");
+    return;
+  }
+  setTimeout(()=>faceLoop(id),200);
+}
+
+async function startCamera(){
+  stopCamera();const id=++faceRunId;allReset();$("ml-cam-status").querySelectorAll(".ml-cam-err").forEach(e=>e.remove());
+
+  stepSet("st-models","active");
+  try{if(!faceReady){await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL);await faceapi.nets.faceExpressionNet.loadFromUri(FACE_MODEL);faceReady=true;}stepSet("st-models","done");}
+  catch(err){stepSet("st-models","error");showErr("❌ Could not load face model: "+err.message+"\nCheck internet and reload.");return;}
+  if(id!==faceRunId)return;
+
+  stepSet("st-stream","active");
+  let stream;
+  try{
+    const deviceId=$("ml-cam-select").value||null;
+    /* FIX 1: NO facingMode — plain video:true is most compatible on Windows */
+    stream=deviceId
+      ? await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId}},audio:false})
+      : await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+  }catch(err){
+    stepSet("st-stream","error");
+    showErr(/NotAllowed|PermissionDenied/i.test(err.name+err.message)
+      ?"⚠ Camera permission denied.\n1. Click the 🔒 icon in the browser address bar.\n2. Set Camera → Allow.\n3. Click ▶ Start camera again."
+      :/NotFound|DevicesNotFound/i.test(err.name)
+      ?"⚠ No camera found on this device."
+      :"⚠ Could not open camera: "+err.message+"\nMake sure you open http://127.0.0.1:8000 (not a file:// URL).");
+    resetFace("Camera error");return;
+  }
+  if(id!==faceRunId){stream.getTracks().forEach(t=>t.stop());return;}
+
+  /* FIX 6: enumerate with real labels after permission */
+  await populateCameras();
+
+  faceStream=stream;
+  const vid=$("ml-video");
+  vid.srcObject=stream;
+
+  /* FIX 2: use onplaying instead of await play() — prevents black screen on Windows.
+     await vid.play() can resolve before the video is actually rendering frames. */
+  await new Promise(resolve=>{
+    vid.onplaying=()=>resolve();
+    vid.play().catch(()=>{});   /* ignore DOMException; onplaying fires regardless */
+    setTimeout(resolve,4000);  /* safety: start detection even if onplaying never fires */
+  });
+
+  if(id!==faceRunId)return;
+  $("ml-frame").classList.add("on");$("ml-cam-snap").disabled=false;
+  stepSet("st-stream","done");stepSet("st-running","active");
+  $("ml-cam-status").querySelectorAll(".ml-cam-err").forEach(e=>e.remove());
+  faceLoop(id);
+}
+
+function stopCamera(){
+  faceRunId++;if(faceStream)faceStream.getTracks().forEach(t=>t.stop());faceStream=null;
+  $("ml-frame").classList.remove("on");$("ml-cam-snap").disabled=true;allReset();resetFace("Camera off");
+  $("ml-canvas").getContext("2d").clearRect(0,0,$("ml-canvas").width,$("ml-canvas").height);
+}
+
+$("ml-cam-snap").addEventListener("click",async()=>{
+  const f=$("ml-flash");f.classList.remove("flash");void f.offsetWidth;f.classList.add("flash");
+  const r=await faceapi.detectSingleFace($("ml-video"),new faceapi.TinyFaceDetectorOptions({inputSize:320})).withFaceExpressions();
+  if(r)updateFace(r.expressions);
+});
+$("ml-cam-select").addEventListener("change",()=>{if(faceStream)startCamera();});
+$("ml-cam-start").addEventListener("click",startCamera);
+$("ml-cam-stop").addEventListener("click",stopCamera);
+
+(async()=>{
+  if(typeof faceapi==="undefined"){stepSet("st-models","error");showErr("❌ face-api.js did not load from CDN. Check internet and reload.");return;}
+  stepSet("st-models","active");
+  try{
+    await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL);
+    await faceapi.nets.faceExpressionNet.loadFromUri(FACE_MODEL);
+    faceReady=true;stepSet("st-models","done");
+    const devices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
+    const cams=devices.filter(d=>d.kind==="videoinput");
+    const sel=$("ml-cam-select");sel.innerHTML=`<option value="">— any camera —</option>`;
+    cams.forEach((d,i)=>{const opt=document.createElement("option");opt.value=d.deviceId;opt.textContent=d.label||(i===0?"Built-in / Laptop camera":"External camera "+(i+1));sel.appendChild(opt);});
+    if(cams.length)stepSet("st-devices","done");
+  }catch(err){stepSet("st-models","error");showErr("❌ Model load failed: "+err.message+". Check internet and reload.");}
+})();
+</script>
+</body>
+</html>

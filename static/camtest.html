@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Camera test — MoodSense AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#111;color:#eee;padding:24px;min-height:100vh}
+h1{font-size:1.4rem;margin-bottom:16px}
+#frame{width:100%;max-width:640px;aspect-ratio:4/3;background:#000;border-radius:8px;overflow:hidden;position:relative}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+button{padding:10px 20px;border-radius:8px;border:0;cursor:pointer;font:inherit;font-weight:700}
+#btn-start{background:#2b3cff;color:#fff}
+#btn-stop{background:#555;color:#fff}
+select{padding:10px 14px;border-radius:8px;border:1px solid #555;background:#222;color:#eee;font:inherit;min-width:200px}
+#log{margin-top:16px;font-size:.82rem;line-height:1.6;max-width:640px}
+.ok{color:#2ecc71}.err{color:#ef4444}.info{color:#aaa}
+</style>
+</head>
+<body>
+<h1>Camera test</h1>
+<div class="row">
+  <select id="sel"><option value="">— any camera —</option></select>
+  <button id="btn-start">▶ Start</button>
+  <button id="btn-stop">■ Stop</button>
+</div>
+<div id="frame">
+  <video id="vid" autoplay muted playsinline></video>
+</div>
+<div id="log"></div>
+
+<script>
+"use strict";
+const vid=document.getElementById("vid"),sel=document.getElementById("sel"),log=document.getElementById("log");
+function say(msg,cls="info"){const d=document.createElement("div");d.className=cls;d.textContent=new Date().toLocaleTimeString()+" — "+msg;log.prepend(d);}
+let stream=null;
+
+/* enumerate cameras */
+(async()=>{
+  try{
+    const devs=await navigator.mediaDevices.enumerateDevices();
+    const cams=devs.filter(d=>d.kind==="videoinput");
+    say("Found "+cams.length+" camera(s)","ok");
+    cams.forEach((d,i)=>{
+      const opt=document.createElement("option");
+      opt.value=d.deviceId;
+      opt.textContent=d.label||(i===0?"Built-in / Laptop camera":"Camera "+(i+1));
+      sel.appendChild(opt);
+    });
+  }catch(e){say("enumerateDevices error: "+e.message,"err");}
+})();
+
+document.getElementById("btn-start").onclick=async()=>{
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  say("Requesting camera…","info");
+  try{
+    const deviceId=sel.value||null;
+    stream=deviceId
+      ? await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId}},audio:false})
+      : await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+
+    const track=stream.getVideoTracks()[0];
+    say("Stream opened — track: "+track.label+" state="+track.readyState,"ok");
+    say("Track settings: "+JSON.stringify(track.getSettings()),"info");
+
+    vid.srcObject=stream;
+    vid.onloadedmetadata=()=>say("Video metadata loaded: "+vid.videoWidth+"×"+vid.videoHeight,"ok");
+    vid.onplaying=()=>say("Video is playing ✅","ok");
+    vid.onerror=e=>say("Video element error: "+e,"err");
+
+    /* try play */
+    try{await vid.play();say("play() resolved","ok");}
+    catch(pe){say("play() rejected: "+pe.message+" — trying without await","err");vid.play();}
+
+  }catch(err){say("getUserMedia FAILED: ["+err.name+"] "+err.message,"err");}
+};
+
+document.getElementById("btn-stop").onclick=()=>{
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  vid.srcObject=null;say("Stopped","info");
+};
+</script>
+</body>
+</html>

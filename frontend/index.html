@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoodSense AI — Understand the Emotions Behind Every Word</title>
+<meta name="description" content="Transform everyday sentences into meaningful emotional insights using real NLP emotion classification, private history and analytics.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/moodsense.css">
+</head>
+<body data-page="home">
+<nav>
+  <a class="brand" href="/"><span class="mark">M</span><span>MoodSense AI</span></a>
+  <div class="nav-links">
+    <a href="/">Home</a><a href="#features">Features</a><a href="#how">How It Works</a><a href="#about">About</a>
+  </div>
+  <div class="nav-actions">
+    <a class="btn sm alt" href="/login">Login</a><a class="btn sm" href="/signup">Get Started</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="eyebrow" style="display:inline-flex;align-self:flex-start;padding:6px 14px;border:1.5px solid var(--line);border-radius:99px;font-size:.78rem;font-weight:700">REAL NLP · PRIVATE BY DESIGN</div>
+  <h1 style="margin-top:24px"><span><i>Words talk.</i></span><span><i>Faces tell.</i></span></h1>
+  <p>Transform everyday sentences into meaningful emotional insights using artificial intelligence. Understand the emotions behind every word — with real model predictions, saved history and honest uncertainty.</p>
+  <div>
+    <a class="btn" href="/analyzer">Start Analysing</a>
+    <a class="btn alt" href="#features">Explore Features</a>
+  </div>
+  <div class="row mt-2" style="gap:1.6rem;font-size:.82rem;color:var(--mut)">
+    <span>✓ Pretrained DistilRoBERTa emotion model</span>
+    <span>✓ Private per-account history</span>
+    <span>✓ Not a clinical diagnosis</span>
+  </div>
+</section>
+
+<div class="marq" aria-hidden="true"><div id="mq"></div></div>
+
+<section id="text">
+  <div class="caption">01 / Sentence intelligence</div>
+  <h2 style="margin-top:14px">How does your sentence feel?</h2>
+  <textarea id="t" aria-label="Your sentence" placeholder="Type here, e.g. I am extremely happy today"></textarea>
+  <div class="row mt-1">
+    <a class="btn sm" href="/analyzer">Open full analyzer →</a>
+    <span class="caption" id="signin-note" style="display:none">Sign in to run real AI inference on your sentence: <a href="/login" style="color:var(--hot)">Login</a> · <a href="/signup" style="color:var(--hot)">Create account</a></span>
+  </div>
+  <div class="result" aria-live="polite">
+    <div class="face" id="emo">😐</div>
+    <div style="flex:1;min-width:240px">
+      <div class="word" id="lab">Neutral</div>
+      <div class="bar"><div id="fill"></div></div>
+      <p id="why">Start typing to see a real model prediction.</p>
+    </div>
+  </div>
+</section>
+
+<section id="face">
+  <div class="caption">02 / Expression telemetry</div>
+  <h2 style="margin-top:14px">What is your face saying?</h2>
+  <div class="cam">
+    <div>
+      <div class="frame" id="fr"><video id="v" autoplay muted playsinline></video><div class="scan"></div></div>
+      <div class="row mt-1">
+        <button class="btn sm" id="start">Start camera</button>
+        <button class="btn sm alt" id="stop">Stop camera</button>
+      </div>
+    </div>
+    <div>
+      <div class="word" id="mood">Camera off</div>
+      <div class="mt-1" id="bars"></div>
+      <p id="msg" style="font-size:.9rem">Your video stays on this device — frames are never uploaded or stored. Facial expressions are estimated in-browser with face-api.js, separately from the text model.</p>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="caption">Capabilities</div>
+  <h2 style="margin-top:14px">Built for clarity, not guesswork.</h2>
+  <div class="cols-3">
+    <div class="card"><span class="step-num">01</span><h3 class="mt-1">Real NLP inference</h3><p style="font-size:.92rem">A pretrained DistilRoBERTa transformer fine-tuned for emotion classification runs on the server — never a hardcoded word list or simulated output.</p></div>
+    <div class="card"><span class="step-num">02</span><h3 class="mt-1">Full emotional breakdown</h3><p style="font-size:.92rem">Primary and secondary emotion, calibrated probabilities, intensity estimate, salient keywords, explanation and supportive suggestions.</p></div>
+    <div class="card"><span class="step-num">03</span><h3 class="mt-1">Private history & analytics</h3><p style="font-size:.92rem">Every authenticated analysis is stored in SQLite, scoped strictly to your account, with search, filters, saved insights and real chart aggregations.</p></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="caption">How it works</div>
+  <h2 style="margin-top:14px">Three steps to insight.</h2>
+  <div class="cols-3">
+    <div class="step"><div class="step-num">1</div><h3>Create your account</h3><p>Register with a strong password. Your analyses stay private to your account.</p></div>
+    <div class="step"><div class="step-num">2</div><h3>Write a sentence</h3><p>Enter up to 1000 characters. The transformer estimates probabilities across real emotion labels.</p></div>
+    <div class="step"><div class="step-num">3</div><h3>Explore & export</h3><p>Review your result, save insights, download a PDF, and follow your mood trends over time.</p></div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="caption">About & honesty</div>
+  <h2 style="margin-top:14px">An estimate, not a diagnosis.</h2>
+  <p>MoodSense AI estimates the emotional tone of written language using a statistical model. Low confidence and mixed signals are flagged explicitly. Predictions are not medical or psychological diagnoses, and do not establish what a person truly feels.</p>
+  <div class="row mt-2"><a class="btn sm" href="/signup">Get Started</a><a class="btn sm alt" href="/docs">Explore the API</a></div>
+</section>
+
+<footer>Feel it.<br>Then read it.</footer>
+<div class="footer-meta">
+  <span>© 2026 MoodSense AI</span>
+  <div class="row" style="gap:1.2rem"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div>
+</div>
+
+<div id="toast-host"></div>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script src="/static/js/core.js"></script>
+<script src="/static/js/landing.js"></script>
+</body>
+</html>

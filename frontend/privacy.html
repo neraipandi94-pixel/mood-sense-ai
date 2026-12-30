@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — MoodSense AI</title>
+<link rel="stylesheet" href="/static/css/moodsense.css">
+</head>
+<body>
+<nav><a class="brand" href="/"><span class="mark">M</span><span>MoodSense AI</span></a><div><a href="/login">Login</a><a href="/signup">Get Started</a></div></nav>
+<section style="min-height:65vh">
+  <div class="caption">Legal</div>
+  <h2 style="margin-top:14px">Privacy Policy</h2>
+  <p><strong>Your text.</strong> Sentences you submit are sent to the server for inference with the emotion model and stored in SQLite under your account ID so you can review, filter, export and delete them. Only you can access your records; API endpoints enforce ownership on every read and delete.</p>
+  <p><strong>Credentials.</strong> Passwords are hashed with bcrypt and never stored in plain text. Sessions use signed JWTs with expiry; resetting your password invalidates previously issued tokens.</p>
+  <p><strong>Your face.</strong> Webcam frames on the landing page are processed entirely in your browser with face-api.js. Video is never uploaded, recorded or stored by MoodSense AI.</p>
+  <p><strong>Deletion.</strong> You can delete individual analyses, clear your entire history, or delete your account and all associated data from Profile and History.</p>
+  <p><strong>Third parties.</strong> The pretrained transformer weights are downloaded once from Hugging Face into a local cache. The browser loads the face-api.js model and fonts from public CDNs.</p>
+  <p><strong>Not medical advice.</strong> Predictions estimate emotional language and are not medical or psychological diagnoses.</p>
+  <a class="btn sm mt-2" href="/">← Back home</a>
+</section>
+<div class="footer-meta"><span>© 2026 MoodSense AI</span><div class="row" style="gap:1.2rem"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div></div>
+</body>
+</html>

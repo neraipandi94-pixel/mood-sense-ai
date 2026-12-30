@@ -1,0 +1,22 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Hugging Face cache
+.hf_cache/
+.cache/
+huggingface_cache/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+
+# Windows accidental files
+git
+nothing
