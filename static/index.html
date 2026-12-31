@@ -98,9 +98,17 @@
 <section class="ml-section" id="text">
   <h2>How does your sentence feel?</h2>
   <p>Powered by a TF-IDF + logistic regression model trained on 289 labelled sentences. Log in to save every prediction.</p>
-  <textarea class="ml-textarea" id="ml-input" maxlength="500" placeholder="Type here, e.g. I really love this project"></textarea>
+  <textarea class="ml-textarea" id="ml-input" maxlength="500" placeholder="Type a complete sentence, then click Analyse Mood&#10;e.g. I really love this project"></textarea>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;flex-wrap:wrap;gap:8px">
+    <span style="font-size:.8rem;color:var(--mut)" id="ml-char-counter">0 / 500 · press Enter or click the button to analyse</span>
+    <div style="display:flex;gap:8px">
+      <button class="ml-btn" id="ml-analyse-btn" style="border-radius:99px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;font-size:.9rem;font-weight:700;padding:10px 22px;cursor:pointer;transition:.22s">Analyse Mood</button>
+      <button class="ml-btn alt" id="ml-clear-btn" style="border-radius:99px;border:1.5px solid var(--line);background:none;color:var(--mut);font:inherit;font-size:.9rem;padding:10px 16px;cursor:pointer;transition:.22s">Clear</button>
+    </div>
+  </div>
   <div class="ml-auth-note" id="ml-auth-note" style="display:none"><a href="/login">Log in</a> to save predictions to your history and dashboard.</div>
   <div class="ml-loading" id="ml-loading"><div class="ml-dot"></div><div class="ml-dot"></div><div class="ml-dot"></div><span>Analysing…</span></div>
+  <div id="ml-input-error" style="color:#ef4444;font-size:.85rem;margin-top:8px;display:none"></div>
   <div class="ml-result" id="ml-result" style="display:none">
     <div class="ml-emo" id="ml-emo">😐</div>
     <div class="ml-label-wrap">
@@ -224,13 +232,72 @@ const NEG=new Set("bad hate hated sad angry terrible awful worst poor boring bor
 function clientScore(text){const w=text.toLowerCase().replace(/n['']t\b/g," not").match(/[a-z]+/g)||[];let total=0,count=0;w.forEach((word,i)=>{const neg=w.slice(Math.max(0,i-2),i).includes("not");if(POS.has(word)){total+=neg?-1:1;count++;}if(NEG.has(word)){total+=neg?1:-1;count++;}});const avg=count?total/count:0,mood=avg>.15?"Happy":avg<-.15?(avg<-.5?"Angry":"Sad"):"Bored";return{mood,confidence:+(Math.min(.6+Math.abs(avg)*.3,.92)).toFixed(4),scores:null};}
 async function analyseText(text){if(token()){try{const res=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token()}`},body:JSON.stringify({text})});if(res.ok)return await res.json();}catch(_){}}return clientScore(text);}
 
-/* SECTION 1 */
+/* SECTION 1 — typed sentence (button/Enter only — never on keystroke) */
 const TEXT_IDS={emo:"ml-emo",word:"ml-word",conf:"ml-conf",fill:"ml-fill",scores:"ml-scores",why:"ml-why",result:"ml-result"};
-let debounceTimer=null,lastTyped="";
-$("ml-input").addEventListener("input",e=>{
-  clearTimeout(debounceTimer);const text=e.target.value.trim();
-  if(!text){$("ml-result").style.display="none";$("ml-loading").classList.remove("show");document.body.className="ml-page";return;}
-  debounceTimer=setTimeout(async()=>{if(text===lastTyped)return;lastTyped=text;$("ml-loading").classList.add("show");$("ml-result").style.display="none";renderResult(await analyseText(text),TEXT_IDS);$("ml-loading").classList.remove("show");},420);
+
+function showInputError(msg) {
+  const el = $("ml-input-error");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = msg ? "block" : "none";
+}
+
+async function runSentenceAnalysis() {
+  const inputEl = $("ml-input");
+  const text = inputEl ? inputEl.value.trim() : "";
+
+  /* validate — do not call API for empty/whitespace input */
+  showInputError("");
+  if (!text) {
+    showInputError("⚠ Type a sentence first.");
+    return;
+  }
+
+  $("ml-result").style.display = "none";
+  $("ml-loading").classList.add("show");
+  const btn = $("ml-analyse-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "Analysing…"; }
+
+  try {
+    renderResult(await analyseText(text), TEXT_IDS);
+  } finally {
+    $("ml-loading").classList.remove("show");
+    if (btn) { btn.disabled = false; btn.textContent = "Analyse Mood"; }
+  }
+}
+
+/* character counter — only updates UI, never calls API */
+function updateCharCounter() {
+  const el = $("ml-input"), cnt = $("ml-char-counter");
+  if (el && cnt) cnt.textContent = `${el.value.length} / 500 · press Enter or click the button to analyse`;
+}
+
+const inputEl = $("ml-input");
+if (inputEl) {
+  /* counter update on every keystroke — no API call */
+  inputEl.addEventListener("input", updateCharCounter);
+
+  /* Enter submits; Shift+Enter creates a new line */
+  inputEl.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      runSentenceAnalysis();
+    }
+  });
+  updateCharCounter();
+}
+
+const analyseBtn = $("ml-analyse-btn");
+if (analyseBtn) analyseBtn.addEventListener("click", runSentenceAnalysis);
+
+const clearBtn = $("ml-clear-btn");
+if (clearBtn) clearBtn.addEventListener("click", () => {
+  if (inputEl) inputEl.value = "";
+  updateCharCounter();
+  showInputError("");
+  $("ml-result").style.display = "none";
+  document.body.className = "ml-page";
+  if (inputEl) inputEl.focus();
 });
 
 /* SECTION 2 — voice */
