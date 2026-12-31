@@ -6,7 +6,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-MOODS = ("Happy", "Excited", "Sad", "Angry", "Bored")
+MOODS = ("Happy", "Excited", "Sad", "Angry", "Fear")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 

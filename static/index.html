@@ -211,8 +211,8 @@
 "use strict";
 const TOKEN_KEY="moodsense_token",FACE_MODEL="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/";
 const $=id=>document.getElementById(id),token=()=>localStorage.getItem(TOKEN_KEY);
-const MOODS={Happy:{emoji:"😊",color:"#2ecc71"},Excited:{emoji:"🤩",color:"#f97316"},Sad:{emoji:"😢",color:"#3b82f6"},Angry:{emoji:"😡",color:"#ef4444"},Bored:{emoji:"🥱",color:"#8b5cf6"}};
-$("mq-text").textContent="Happy 😊  Excited 🤩  Sad 😢  Angry 😡  Bored 🥱  ".repeat(8);
+const MOODS={Happy:{emoji:"😊",color:"#2ecc71"},Excited:{emoji:"🤩",color:"#f97316"},Sad:{emoji:"😢",color:"#3b82f6"},Angry:{emoji:"😡",color:"#ef4444"},Fear:{emoji:"😨",color:"#8b5cf6"}};
+$("mq-text").textContent="Happy 😊  Excited 🤩  Sad 😢  Angry 😡  Fear 😨  ".repeat(8);
 if(!token())$("ml-auth-note").style.display="block";
 
 function renderResult(data,ids){
@@ -241,29 +241,26 @@ async function runSentenceAnalysis(){
   const inputEl=$("ml-input");
   const text=inputEl?inputEl.value.trim():"";
   showInputError("");
-  if(!text){showInputError("⚠ Type a sentence first.");return;}
+  if(!text){showInputError("⚠ Type a complete sentence first.");return;}
   $("ml-result").style.display="none";
   $("ml-loading").classList.add("show");
   const btn=$("ml-analyse-btn");
   if(btn){btn.disabled=true;btn.textContent="Analysing…";}
   try{renderResult(await analyseText(text),TEXT_IDS);}
+  catch(e){showInputError("⚠ "+e.message);}
   finally{$("ml-loading").classList.remove("show");if(btn){btn.disabled=false;btn.textContent="Analyse Mood";}}
 }
 
 function updateCharCounter(){const el=$("ml-input"),cnt=$("ml-char-counter");if(el&&cnt)cnt.textContent=`${el.value.length} / 500`;}
 
 (function setupSentenceSection(){
-  const inputEl=$("ml-input");
-  if(!inputEl)return;
-  /* counter — no API call */
+  const inputEl=$("ml-input");if(!inputEl)return;
   inputEl.addEventListener("input",updateCharCounter);
-  /* Enter submits; Shift+Enter = newline */
   inputEl.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();runSentenceAnalysis();}});
   updateCharCounter();
-  const analyseBtn=$("ml-analyse-btn");
-  if(analyseBtn)analyseBtn.addEventListener("click",runSentenceAnalysis);
-  const clearBtn=$("ml-clear-btn");
-  if(clearBtn)clearBtn.addEventListener("click",()=>{inputEl.value="";updateCharCounter();showInputError("");$("ml-result").style.display="none";document.body.className="ml-page";inputEl.focus();});
+  const btn=$("ml-analyse-btn");if(btn)btn.addEventListener("click",runSentenceAnalysis);
+  const clr=$("ml-clear-btn");
+  if(clr)clr.addEventListener("click",()=>{inputEl.value="";updateCharCounter();showInputError("");$("ml-result").style.display="none";document.body.className="ml-page";inputEl.focus();});
 })();
 
 /* SECTION 2 — voice */

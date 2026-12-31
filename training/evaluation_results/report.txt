@@ -1,0 +1,33 @@
+MoodSense AI — model evaluation
+================================
+
+Dataset  : dair-ai/emotion (CC BY 4.0)
+Rows     : 19948
+Classes  : Happy, Excited, Sad, Angry, Fear
+Split    : 85% train / 15% test (stratified)
+
+Accuracy : 0.9245
+Precision: 0.9281
+Recall   : 0.9245
+F1-score : 0.9255
+
+Confusion matrix:
+               Angry   Excited      Fear     Happy       Sad
+Angry            369         2         9        12        14
+Excited            0        95         9         2         1
+Fear              16        29       292         8        10
+Happy             11        14        11      1199        21
+Sad               16         7        10        24       812
+
+Per-class report:
+              precision    recall  f1-score   support
+
+       Angry       0.90      0.91      0.90       406
+     Excited       0.65      0.89      0.75       107
+        Fear       0.88      0.82      0.85       355
+       Happy       0.96      0.95      0.96      1256
+         Sad       0.95      0.93      0.94       869
+
+    accuracy                           0.92      2993
+   macro avg       0.87      0.90      0.88      2993
+weighted avg       0.93      0.92      0.93      2993
