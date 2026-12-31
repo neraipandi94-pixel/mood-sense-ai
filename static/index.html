@@ -302,7 +302,7 @@ async function faceLoop(id){
   /* FIX 3: wait until video has real pixel data */
   if(!vid||vid.readyState<2||!vid.videoWidth||!vid.videoHeight){setTimeout(()=>faceLoop(id),150);return;}
   try{
-    const result=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.4})).withFaceExpressions();
+    const result=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.1})).withFaceExpressions();
     if(id!==faceRunId)return;
     if(result){
       stepSet("st-running","done");updateFace(result.expressions);
@@ -380,7 +380,7 @@ function stopCamera(){
 
 $("ml-cam-snap").addEventListener("click",async()=>{
   const f=$("ml-flash");f.classList.remove("flash");void f.offsetWidth;f.classList.add("flash");
-  const r=await faceapi.detectSingleFace($("ml-video"),new faceapi.TinyFaceDetectorOptions({inputSize:320})).withFaceExpressions();
+  const r=await faceapi.detectSingleFace($("ml-video"),new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.1})).withFaceExpressions();
   if(r)updateFace(r.expressions);
 });
 $("ml-cam-select").addEventListener("change",()=>{if(faceStream)startCamera();});
