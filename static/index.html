@@ -232,73 +232,39 @@ const NEG=new Set("bad hate hated sad angry terrible awful worst poor boring bor
 function clientScore(text){const w=text.toLowerCase().replace(/n['']t\b/g," not").match(/[a-z]+/g)||[];let total=0,count=0;w.forEach((word,i)=>{const neg=w.slice(Math.max(0,i-2),i).includes("not");if(POS.has(word)){total+=neg?-1:1;count++;}if(NEG.has(word)){total+=neg?1:-1;count++;}});const avg=count?total/count:0,mood=avg>.15?"Happy":avg<-.15?(avg<-.5?"Angry":"Sad"):"Bored";return{mood,confidence:+(Math.min(.6+Math.abs(avg)*.3,.92)).toFixed(4),scores:null};}
 async function analyseText(text){if(token()){try{const res=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token()}`},body:JSON.stringify({text})});if(res.ok)return await res.json();}catch(_){}}return clientScore(text);}
 
-/* SECTION 1 — typed sentence (button/Enter only — never on keystroke) */
+/* SECTION 1 — button/Enter only, never on keystroke */
 const TEXT_IDS={emo:"ml-emo",word:"ml-word",conf:"ml-conf",fill:"ml-fill",scores:"ml-scores",why:"ml-why",result:"ml-result"};
 
-function showInputError(msg) {
-  const el = $("ml-input-error");
-  if (!el) return;
-  el.textContent = msg;
-  el.style.display = msg ? "block" : "none";
-}
+function showInputError(msg){const el=$("ml-input-error");if(!el)return;el.textContent=msg;el.style.display=msg?"block":"none";}
 
-async function runSentenceAnalysis() {
-  const inputEl = $("ml-input");
-  const text = inputEl ? inputEl.value.trim() : "";
-
-  /* validate — do not call API for empty/whitespace input */
+async function runSentenceAnalysis(){
+  const inputEl=$("ml-input");
+  const text=inputEl?inputEl.value.trim():"";
   showInputError("");
-  if (!text) {
-    showInputError("⚠ Type a sentence first.");
-    return;
-  }
-
-  $("ml-result").style.display = "none";
+  if(!text){showInputError("⚠ Type a sentence first.");return;}
+  $("ml-result").style.display="none";
   $("ml-loading").classList.add("show");
-  const btn = $("ml-analyse-btn");
-  if (btn) { btn.disabled = true; btn.textContent = "Analysing…"; }
-
-  try {
-    renderResult(await analyseText(text), TEXT_IDS);
-  } finally {
-    $("ml-loading").classList.remove("show");
-    if (btn) { btn.disabled = false; btn.textContent = "Analyse Mood"; }
-  }
+  const btn=$("ml-analyse-btn");
+  if(btn){btn.disabled=true;btn.textContent="Analysing…";}
+  try{renderResult(await analyseText(text),TEXT_IDS);}
+  finally{$("ml-loading").classList.remove("show");if(btn){btn.disabled=false;btn.textContent="Analyse Mood";}}
 }
 
-/* character counter — only updates UI, never calls API */
-function updateCharCounter() {
-  const el = $("ml-input"), cnt = $("ml-char-counter");
-  if (el && cnt) cnt.textContent = `${el.value.length} / 500 · press Enter or click the button to analyse`;
-}
+function updateCharCounter(){const el=$("ml-input"),cnt=$("ml-char-counter");if(el&&cnt)cnt.textContent=`${el.value.length} / 500`;}
 
-const inputEl = $("ml-input");
-if (inputEl) {
-  /* counter update on every keystroke — no API call */
-  inputEl.addEventListener("input", updateCharCounter);
-
-  /* Enter submits; Shift+Enter creates a new line */
-  inputEl.addEventListener("keydown", e => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      runSentenceAnalysis();
-    }
-  });
+(function setupSentenceSection(){
+  const inputEl=$("ml-input");
+  if(!inputEl)return;
+  /* counter — no API call */
+  inputEl.addEventListener("input",updateCharCounter);
+  /* Enter submits; Shift+Enter = newline */
+  inputEl.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();runSentenceAnalysis();}});
   updateCharCounter();
-}
-
-const analyseBtn = $("ml-analyse-btn");
-if (analyseBtn) analyseBtn.addEventListener("click", runSentenceAnalysis);
-
-const clearBtn = $("ml-clear-btn");
-if (clearBtn) clearBtn.addEventListener("click", () => {
-  if (inputEl) inputEl.value = "";
-  updateCharCounter();
-  showInputError("");
-  $("ml-result").style.display = "none";
-  document.body.className = "ml-page";
-  if (inputEl) inputEl.focus();
-});
+  const analyseBtn=$("ml-analyse-btn");
+  if(analyseBtn)analyseBtn.addEventListener("click",runSentenceAnalysis);
+  const clearBtn=$("ml-clear-btn");
+  if(clearBtn)clearBtn.addEventListener("click",()=>{inputEl.value="";updateCharCounter();showInputError("");$("ml-result").style.display="none";document.body.className="ml-page";inputEl.focus();});
+})();
 
 /* SECTION 2 — voice */
 const VOICE_IDS={emo:"ml-vemo",word:"ml-vword",conf:"ml-vconf",fill:"ml-vfill",scores:"ml-vscores",why:"ml-vwhy",result:"ml-voice-result"};
